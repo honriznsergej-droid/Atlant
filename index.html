@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ATLANT OF GRAM — Курс на плечах</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -182,6 +183,26 @@
 
 <script>
 (() => {
+  // Инициализация Telegram Mini App (если открыто внутри Telegram)
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.setHeaderColor) tg.setHeaderColor('#050914');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#050914');
+    } catch (e) {}
+  }
+
+  function hapticImpact(style = 'medium') {
+    try {
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred(style);
+      }
+    } catch (e) {}
+  }
+
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
@@ -405,7 +426,7 @@
     game.beamAngle *= 0.55;
 
     playTone(220, 'triangle', 0.22, 0.12, 520);
-
+    hapticImpact('heavy');
     if (game.landedEvents.length > 0) {
       // Сбрасываем карточку с наибольшим моментом силы
       let worstIdx = 0;
@@ -565,6 +586,7 @@
         const cy = H * 0.42;
         spawnParticles(cx, cy, f.color, 12);
         playTone(f.tier === 'shock' ? 110 : 165, 'square', 0.14, 0.08, 70);
+        hapticImpact(f.tier === 'shock' ? 'heavy' : 'light');
       }
     }
 
