@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATLANT OF GRAM — Курс на плечах</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050914;
+      font-family: 'Inter', sans-serif;
+      color: #e2f1ff;
+    }
+    .font-cyber {
+      font-family: 'Orbitron', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-hud {
+      background: rgba(8, 15, 32, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 0 14px rgba(0, 240, 255, 0.08);
+    }
+    .neon-btn {
+      background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+      border: 1px solid #7ce7ff;
+      color: #030917;
+      box-shadow: 0 0 24px rgba(0, 198, 255, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .neon-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.7);
+    }
+    .neon-btn:active {
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- Основной игровой холст -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Верхний HUD во время игры -->
+  <div id="hud" class="hidden pointer-events-none absolute top-0 left-0 w-full p-3 sm:p-5 z-10">
+    <div class="max-w-6xl mx-auto flex items-start justify-between gap-2">
+
+      <!-- Таймер и очки -->
+      <div class="glass-hud rounded-2xl px-3.5 py-2 sm:px-5 sm:py-3 min-w-[135px] sm:min-w-[180px]">
+        <div class="flex items-center justify-between gap-2 mb-0.5">
+          <span class="font-cyber text-[10px] sm:text-xs font-bold text-cyan-400 tracking-wider">GRAM / TON</span>
+          <span id="hudMult" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">×1</span>
+        </div>
+        <div class="flex items-baseline justify-between gap-3">
+          <div>
+            <div class="text-[9px] uppercase tracking-wider text-slate-400">Холд</div>
+            <div id="hudTime" class="font-cyber text-base sm:text-2xl font-bold text-white">0.0 с</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[9px] uppercase tracking-wider text-slate-400">Счёт</div>
+            <div id="hudScore" class="font-cyber text-base sm:text-2xl font-bold text-cyan-300">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Индикатор наклона балки -->
+      <div class="glass-hud rounded-2xl px-4 py-2 sm:px-6 sm:py-2.5 flex flex-col items-center min-w-[130px] sm:min-w-[190px]">
+        <div class="text-[9px] uppercase tracking-widest text-slate-400">Крен стакана</div>
+        <div id="hudAngle" class="font-cyber text-lg sm:text-2xl font-black text-cyan-200">0.0°</div>
+        <div class="relative w-28 sm:w-40 h-2 bg-slate-950 rounded-full mt-1 overflow-hidden border border-slate-700">
+          <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-4 bg-emerald-400/35"></div>
+          <div id="hudAngleDot" class="absolute top-0 bottom-0 w-2 bg-cyan-300 rounded-full shadow-[0_0_8px_#00f0ff]" style="left: 50%; transform: translateX(-50%);"></div>
+        </div>
+        <div id="hudStatus" class="text-[10px] font-semibold text-emerald-300/90 mt-1 text-center truncate max-w-[175px]">
+          Держи ±6° — Зелёная свеча
+        </div>
+      </div>
+
+      <!-- Маржа и кнопка звука -->
+      <div class="flex flex-col items-end gap-2">
+        <div class="glass-hud rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 min-w-[125px] sm:min-w-[165px]">
+          <div class="flex justify-between items-center text-[10px] uppercase tracking-wider mb-1">
+            <span class="text-slate-400">Маржа</span>
+            <span id="hudMarginVal" class="font-cyber font-bold text-cyan-300">100%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+            <div id="hudMarginBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+          <div id="hudSurgeInfo" class="text-[9px] text-amber-300 mt-1 text-right">Рывок: готов [Пробел]</div>
+        </div>
+
+        <button id="btnSound" class="pointer-events-auto glass-hud hover:border-cyan-400 text-cyan-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+          Звук: ВКЛ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Нижняя панель сенсорного управления -->
+  <div id="mobileControls" class="hidden absolute bottom-3 left-0 w-full px-3 z-10 pointer-events-none">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2 pointer-events-auto">
+      <button id="btnLeft" class="glass-hud active:bg-cyan-500/30 text-cyan-200 font-bold py-3.5 px-5 rounded-2xl flex-1 text-center text-sm sm:text-base">
+        ◀ ВЛЕВО
+      </button>
+      <button id="btnSurge" class="neon-btn font-cyber font-extrabold py-3.5 px-5 rounded-2xl text-xs sm:text-sm tracking-wider">
+        РЫВОК
+      </button>
+      <button id="btnRight" class="glass-hud active:bg-cyan-500/30 text-cyan-200 font-bold py-3.5 px-5 rounded-2xl flex-1 text-center text-sm sm:text-base">
+        ВПРАВО ▶
+      </button>
+    </div>
+  </div>
+
+  <!-- Стартовый экран с одной кнопкой ИГРАТЬ -->
+  <div id="startOverlay" class="absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="glass-hud rounded-3xl p-6 sm:p-8 max-w-md w-full text-center flex flex-col items-center gap-4">
+      <div class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-cyber text-[11px] tracking-widest uppercase">
+        TON / GRAM TERMINAL
+      </div>
+      <h1 class="font-cyber text-2xl sm:text-3xl font-black text-white leading-tight">
+        ATLANT OF GRAM<br><span class="text-cyan-400 text-lg sm:text-xl">Курс на плечах</span>
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        Удерживай плоскую балку GRAM над головой! На неё падают рыночные события и перевешивают края.
+        Смещай опору <b>◀ / ▶</b>, сбрасывай груз <b>Рывком (Пробел)</b> или держи горизонталь <b>±6°</b>, чтобы зажечь <b>Зелёную свечу</b>.
+      </p>
+      <div class="text-xs text-slate-400">
+        Рекорд: <span id="bestScoreStart" class="font-cyber text-cyan-300 font-bold">0</span>
+      </div>
+      <button id="btnStart" class="neon-btn font-cyber text-base sm:text-lg font-black py-3.5 px-10 rounded-2xl tracking-widest uppercase w-full sm:w-auto mt-1">
+        ИГРАТЬ
+      </button>
+    </div>
+  </div>
+
+  <!-- Экран ликвидации (Game Over) -->
+  <div id="gameOverOverlay" class="hidden absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass-hud rounded-3xl p-6 sm:p-8 max-w-md w-full text-center flex flex-col items-center gap-4 border-rose-500/40">
+      <div class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 font-cyber text-xs tracking-widest uppercase">
+        MARGIN CALL • ЛИКВИДАЦИЯ
+      </div>
+      <h2 id="gameOverReason" class="font-cyber text-xl sm:text-2xl font-black text-white">
+        Стакан перевернулся!
+      </h2>
+      <div class="grid grid-cols-2 gap-3 w-full my-1">
+        <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3">
+          <div class="text-[10px] uppercase text-slate-400">Время холда</div>
+          <div id="finalTime" class="font-cyber text-lg sm:text-xl font-bold text-white mt-0.5">0.0 с</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3">
+          <div class="text-[10px] uppercase text-slate-400">Итоговый счёт</div>
+          <div id="finalScore" class="font-cyber text-lg sm:text-xl font-bold text-cyan-300 mt-0.5">0</div>
+        </div>
+      </div>
+      <div class="text-xs text-slate-400">
+        Лучший счёт: <span id="bestScoreEnd" class="font-cyber text-emerald-300 font-bold">0</span>
+      </div>
+      <button id="btnRestart" class="neon-btn font-cyber text-base font-black py-3.5 px-10 rounded-2xl tracking-widest uppercase w-full sm:w-auto">
+        ЕЩЁ РАЗ
+      </button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI элементы
+  const hud = document.getElementById('hud');
+  const mobileControls = document.getElementById('mobileControls');
+  const startOverlay = document.getElementById('startOverlay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+  const hudTime = document.getElementById('hudTime');
+  const hudScore = document.getElementById('hudScore');
+  const hudMult = document.getElementById('hudMult');
+  const hudAngle = document.getElementById('hudAngle');
+  const hudAngleDot = document.getElementById('hudAngleDot');
+  const hudStatus = document.getElementById('hudStatus');
+  const hudMarginVal = document.getElementById('hudMarginVal');
+  const hudMarginBar = document.getElementById('hudMarginBar');
+  const hudSurgeInfo = document.getElementById('hudSurgeInfo');
+
+  const bestScoreStart = document.getElementById('bestScoreStart');
+  const bestScoreEnd = document.getElementById('bestScoreEnd');
+  const finalTime = document.getElementById('finalTime');
+  const finalScore = document.getElementById('finalScore');
+  const gameOverReason = document.getElementById('gameOverReason');
+  const btnSound = document.getElementById('btnSound');
+
+  // 8 выбранных крипто-событий с ощутимым весом и ударным импульсом
+  const CRYPTO_EVENTS = [
+    { label: 'Взломали маркет, встаканили Gram', weight: 1.45, impact: 0.24, tier: 'shock', color: '#ff2a6d' },
+    { label: 'Кит сливает по рынку', weight: 1.32, impact: 0.20, tier: 'shock', color: '#ff3b5c' },
+    { label: 'Разлок ранних монет', weight: 1.18, impact: 0.16, tier: 'heavy', color: '#ff6b35' },
+    { label: 'Gram Foundation учудил что-то', weight: 1.02, impact: 0.14, tier: 'med', color: '#f59e0b' },
+    { label: 'Маркетмейкер ушёл на обед', weight: 0.98, impact: 0.13, tier: 'mm', color: '#fbbf24' },
+    { label: 'Мтонга заглохла', weight: 0.94, impact: 0.12, tier: 'med', color: '#f97316' },
+    { label: 'FUD на рынке', weight: 0.78, impact: 0.10, tier: 'light', color: '#38bdf8' },
+    { label: 'Дуров давно не делал посты', weight: 0.74, impact: 0.09, tier: 'light', color: '#818cf8' }
+  ];
+
+  // Простой WebAudio синтезатор без внешних файлов
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.08, endFreq = null) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  btnSound.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+  });
+
+  // Состояние игры
+  const MAX_ANGLE_DEG = 36;
+  const MAX_ANGLE_RAD = (MAX_ANGLE_DEG * Math.PI) / 180;
+
+  let bestScore = Number(localStorage.getItem('atlant_gram_best') || 0);
+  bestScoreStart.textContent = bestScore;
+
+  const game = {
+    running: false,
+    time: 0,
+    score: 0,
+    margin: 100,
+    beamAngle: 0,
+    beamVel: 0,
+    beamHalfLen: 240,
+    supportShift: 0, // смещение опоры рук [-1..1]
+    surgeCooldown: 0,
+    surgeAnim: 0,
+    resonanceTimer: 0,
+    greenCandleFlash: 0,
+    mmAbsentTimer: 0,
+    stepCycle: 0,
+    bullPos: -0.35,
+    bearPos: 0.35,
+    pendulumL: 0,
+    pendulumR: 0,
+    fallingEvents: [],
+    landedEvents: [],
+    particles: [],
+    spawnTimer: 1.2,
+    stars: [],
+    candles: []
+  };
+
+  // Инициализация фона
+  function initBackground() {
+    game.stars = Array.from({ length: 65 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.85,
+      r: Math.random() * 1.6 + 0.5,
+      a: Math.random() * 0.7 + 0.2,
+      s: Math.random() * 1.5 + 0.5
+    }));
+    game.candles = Array.from({ length: 24 }, (_, i) => ({
+      x: i / 24,
+      h: 25 + Math.random() * 75,
+      bull: Math.random() > 0.48,
+      speed: 0.008 + Math.random() * 0.01
+    }));
+  }
+
+  // Адаптивный размер холста
+  let W = 0, H = 0, DPR = 1;
+  function resizeCanvas() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    game.beamHalfLen = Math.min(Math.max(W * 0.36, 155), 310);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  initBackground();
+
+  // Ввод с клавиатуры и тача
+  const keys = { left: false, right: false };
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space') {
+      if (game.running) triggerSurge();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+
+  const btnLeft = document.getElementById('btnLeft');
+  const btnRight = document.getElementById('btnRight');
+  const btnSurge = document.getElementById('btnSurge');
+
+  function bindHold(el, prop) {
+    const start = (e) => { e.preventDefault(); keys[prop] = true; };
+    const end = (e) => { e.preventDefault(); keys[prop] = false; };
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointerleave', end);
+    el.addEventListener('pointercancel', end);
+  }
+  bindHold(btnLeft, 'left');
+  bindHold(btnRight, 'right');
+  btnSurge.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (game.running) triggerSurge();
+  });
+
+  // Вычисление безопасного диапазона позиции карточки строго внутри балки
+  function getEventMaxPos(label) {
+    ctx.save();
+    ctx.font = '700 11px Inter, sans-serif';
+    const textW = ctx.measureText(label).width;
+    ctx.restore();
+    const boxW = Math.max(115, textW + 22);
+    const halfBoxRatio = (boxW * 0.5 + 12) / Math.max(130, game.beamHalfLen);
+    return Math.max(0.22, 1.0 - halfBoxRatio);
+  }
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 140;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
+        color,
+        size: 2.5 + Math.random() * 3
+      });
+    }
+  }
+
+  function spawnFallingCryptoEvent() {
+    const template = CRYPTO_EVENTS[Math.floor(Math.random() * CRYPTO_EVENTS.length)];
+    const maxPos = getEventMaxPos(template.label);
+    let pos = (Math.random() * 2 - 1) * maxPos;
+
+    // Стараемся не накладывать карточки друг на друга
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const conflict = game.landedEvents.some(e => Math.abs(e.pos - pos) < 0.30) ||
+                       game.fallingEvents.some(f => Math.abs(f.pos - pos) < 0.30);
+      if (!conflict) break;
+      pos = (Math.random() * 2 - 1) * maxPos;
+    }
+
+    game.fallingEvents.push({
+      ...template,
+      pos,
+      progress: 0,
+      speed: template.tier === 'shock' ? 0.66 : 0.54
+    });
+  }
+
+  // Рывок вверх — сбрасывает самую крайнюю карточку и выравнивает балку
+  function triggerSurge() {
+    if (game.surgeCooldown > 0) return;
+    game.surgeCooldown = 2.6;
+    game.surgeAnim = 0.32;
+    game.margin = Math.max(5, game.margin - 7);
+    game.beamVel *= 0.25;
+    game.beamAngle *= 0.55;
+
+    playTone(220, 'triangle', 0.22, 0.12, 520);
+
+    if (game.landedEvents.length > 0) {
+      // Сбрасываем карточку с наибольшим моментом силы
+      let worstIdx = 0;
+      let worstScore = -1;
+      game.landedEvents.forEach((ev, idx) => {
+        const s = Math.abs(ev.pos) * ev.weight;
+        if (s > worstScore) {
+          worstScore = s;
+          worstIdx = idx;
+        }
+      });
+      const removed = game.landedEvents.splice(worstIdx, 1)[0];
+      const cx = W * 0.5 + removed.pos * game.beamHalfLen;
+      const cy = H * 0.42;
+      spawnParticles(cx, cy, removed.color, 18);
+      game.score += 50;
+    }
+  }
+
+  function startGame() {
+    game.running = true;
+    game.time = 0;
+    game.score = 0;
+    game.margin = 100;
+    game.beamAngle = 0;
+    game.beamVel = 0;
+    game.supportShift = 0;
+    game.surgeCooldown = 0;
+    game.surgeAnim = 0;
+    game.resonanceTimer = 0;
+    game.greenCandleFlash = 0;
+    game.mmAbsentTimer = 0;
+    game.bullPos = -0.32;
+    game.bearPos = 0.32;
+    game.fallingEvents = [];
+    game.landedEvents = [];
+    game.particles = [];
+    game.spawnTimer = 0.9;
+
+    startOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+    mobileControls.classList.remove('hidden');
+
+    playTone(330, 'sine', 0.25, 0.1, 660);
+  }
+
+  function endGame(reason) {
+    game.running = false;
+    hud.classList.add('hidden');
+    mobileControls.classList.add('hidden');
+    gameOverOverlay.classList.remove('hidden');
+
+    const finalPts = Math.floor(game.score);
+    if (finalPts > bestScore) {
+      bestScore = finalPts;
+      localStorage.setItem('atlant_gram_best', String(bestScore));
+    }
+    bestScoreStart.textContent = bestScore;
+    bestScoreEnd.textContent = bestScore;
+    finalTime.textContent = game.time.toFixed(1) + ' с';
+    finalScore.textContent = finalPts;
+    gameOverReason.textContent = reason;
+
+    playTone(190, 'sawtooth', 0.45, 0.12, 65);
+  }
+
+  document.getElementById('btnStart').addEventListener('click', startGame);
+  document.getElementById('btnRestart').addEventListener('click', startGame);
+
+  // Физический шаг обновления
+  function update(dt) {
+    // Анимация фона всегда идёт
+    game.stars.forEach(st => {
+      st.a += Math.sin(performance.now() * 0.002 * st.s) * 0.01;
+    });
+    game.candles.forEach(c => {
+      c.x -= c.speed * dt;
+      if (c.x < -0.05) {
+        c.x = 1.05;
+        c.h = 25 + Math.random() * 80;
+        c.bull = Math.random() > 0.45;
+      }
+    });
+
+    // Обновление частиц
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const p = game.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.life -= dt;
+      if (p.life <= 0) game.particles.splice(i, 1);
+    }
+
+    if (!game.running) return;
+
+    game.time += dt;
+    if (game.surgeCooldown > 0) game.surgeCooldown = Math.max(0, game.surgeCooldown - dt);
+    if (game.surgeAnim > 0) game.surgeAnim = Math.max(0, game.surgeAnim - dt);
+    if (game.greenCandleFlash > 0) game.greenCandleFlash = Math.max(0, game.greenCandleFlash - dt);
+    if (game.mmAbsentTimer > 0) game.mmAbsentTimer = Math.max(0, game.mmAbsentTimer - dt);
+
+    // 1. Управление смещением опоры рук
+    const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const shiftSpeed = game.mmAbsentTimer > 0 ? 1.85 : 2.35;
+    if (moveDir !== 0) {
+      game.supportShift += moveDir * shiftSpeed * dt;
+      game.stepCycle += dt * 9;
+    } else {
+      game.supportShift *= Math.pow(0.08, dt);
+    }
+    game.supportShift = Math.max(-1, Math.min(1, game.supportShift));
+
+    // 2. Расчёт суммарного крутящего момента (torque)
+    let torque = 0;
+
+    // Контр-момент от рук Атланта (когда герой смещается под тяжёлый край, он выталкивает его вверх)
+    torque -= game.supportShift * 1.48;
+
+    // Лёгкая собственная неустойчивость (перевёрнутый маятник)
+    torque += Math.sin(game.beamAngle) * 0.42;
+
+    // 3. Сферы БЫК и МЕДВЕДЬ катаются по балке в пределах [-0.88..0.88]
+    game.bullPos += Math.sin(game.beamAngle) * 0.24 * dt + Math.cos(game.time * 0.9) * 0.05 * dt;
+    game.bearPos += Math.sin(game.beamAngle) * 0.24 * dt - Math.sin(game.time * 0.8) * 0.05 * dt;
+    game.bullPos = Math.max(-0.86, Math.min(0.86, game.bullPos));
+    game.bearPos = Math.max(-0.86, Math.min(0.86, game.bearPos));
+    torque += (game.bullPos + game.bearPos) * 0.22;
+
+    // 4. Падающие события
+    for (let i = game.fallingEvents.length - 1; i >= 0; i--) {
+      const f = game.fallingEvents[i];
+      f.progress += f.speed * dt;
+      if (f.progress >= 1) {
+        game.fallingEvents.splice(i, 1);
+        const maxPos = getEventMaxPos(f.label);
+        const clampedPos = Math.max(-maxPos, Math.min(maxPos, f.pos));
+
+        // Мгновенный удар при падении на балку
+        game.beamVel += clampedPos * f.impact * 3.1;
+        game.beamAngle += clampedPos * f.impact * 0.22;
+
+        if (f.tier === 'mm') {
+          game.mmAbsentTimer = 3.5;
+        }
+
+        if (game.landedEvents.length >= 5) {
+          game.landedEvents.shift();
+        }
+        game.landedEvents.push({
+          ...f,
+          pos: clampedPos
+        });
+
+        const cx = W * 0.5 + clampedPos * game.beamHalfLen;
+        const cy = H * 0.42;
+        spawnParticles(cx, cy, f.color, 12);
+        playTone(f.tier === 'shock' ? 110 : 165, 'square', 0.14, 0.08, 70);
+      }
+    }
+
+    // 5. Приземлившиеся карточки строго в пределах балки
+    for (let i = game.landedEvents.length - 1; i >= 0; i--) {
+      const ev = game.landedEvents[i];
+      const maxPos = getEventMaxPos(ev.label);
+      // Медленно скользят к краю при сильном наклоне, но упираются в торец балки
+      ev.pos += Math.sin(game.beamAngle) * 0.34 * dt;
+      if (Math.abs(ev.pos) > maxPos) {
+        ev.pos = Math.sign(ev.pos) * maxPos;
+      }
+      // Ощутимый перевес в сторону падения
+      const leverage = Math.sign(ev.pos) * Math.pow(Math.abs(ev.pos), 0.85);
+      torque += leverage * ev.weight * 1.62;
+    }
+
+    // 6. Спавн новых крипто-событий
+    game.spawnTimer -= dt;
+    if (game.spawnTimer <= 0) {
+      spawnFallingCryptoEvent();
+      const difficulty = Math.min(1.4, game.time * 0.015);
+      game.spawnTimer = Math.max(1.85, 3.3 - difficulty);
+    }
+
+    // 7. Интеграция угла балки с высоким вязким демпфированием (без бешеной раскачки)
+    const damping = game.mmAbsentTimer > 0 ? 3.2 : 4.4;
+    game.beamVel += torque * dt;
+    game.beamVel *= Math.exp(-damping * dt);
+    game.beamAngle += game.beamVel * dt;
+
+    // Маятники под балкой
+    game.pendulumL = -game.beamAngle * 0.75 + Math.sin(game.time * 2.4) * 0.08;
+    game.pendulumR = -game.beamAngle * 0.75 - Math.cos(game.time * 2.2) * 0.08;
+
+    // 8. Проверка угла, маржи и «Зелёной свечи»
+    const deg = (game.beamAngle * 180) / Math.PI;
+    const absDeg = Math.abs(deg);
+
+    if (absDeg <= 6.0) {
+      game.resonanceTimer += dt;
+      game.margin = Math.min(100, game.margin + 3.2 * dt);
+      game.score += 18 * dt;
+
+      if (game.resonanceTimer >= 3.2) {
+        game.resonanceTimer = 0;
+        game.greenCandleFlash = 0.8;
+        game.margin = Math.min(100, game.margin + 18);
+        game.score += 150;
+        playTone(440, 'sine', 0.25, 0.1, 880);
+
+        if (game.landedEvents.length > 0) {
+          const burned = game.landedEvents.pop();
+          spawnParticles(W * 0.5 + burned.pos * game.beamHalfLen, H * 0.42, '#10b981', 16);
+        }
+      }
+    } else {
+      game.resonanceTimer = Math.max(0, game.resonanceTimer - dt * 1.4);
+      game.score += 8 * dt;
+      if (absDeg > 20) {
+        game.margin -= (absDeg - 20) * 0.85 * dt;
+      }
+    }
+
+    // Проверка условий ликвидации
+    if (absDeg >= MAX_ANGLE_DEG) {
+      endGame(`Крен превысил ${MAX_ANGLE_DEG}° — стакан рухнул!`);
+      return;
+    }
+    if (game.margin <= 0) {
+      game.margin = 0;
+      endGame('Маржа сгорела до нуля!');
+      return;
+    }
+
+    updateHUD(deg);
+  }
+
+  function updateHUD(deg) {
+    hudTime.textContent = game.time.toFixed(1) + ' с';
+    hudScore.textContent = Math.floor(game.score);
+    const mult = Math.abs(deg) <= 6 ? '×2' : '×1';
+    hudMult.textContent = mult;
+
+    hudAngle.textContent = (deg >= 0 ? '+' : '') + deg.toFixed(1) + '°';
+    const pct = 50 + (deg / MAX_ANGLE_DEG) * 46;
+    hudAngleDot.style.left = `${Math.max(4, Math.min(96, pct))}%`;
+
+    if (Math.abs(deg) <= 6) {
+      hudAngle.className = 'font-cyber text-lg sm:text-2xl font-black text-emerald-300';
+      hudStatus.textContent = `Зелёная свеча: ${Math.min(100, Math.round((game.resonanceTimer / 3.2) * 100))}%`;
+      hudStatus.className = 'text-[10px] font-semibold text-emerald-300 mt-1 text-center';
+    } else if (Math.abs(deg) >= 25) {
+      hudAngle.className = 'font-cyber text-lg sm:text-2xl font-black text-rose-400';
+      hudStatus.textContent = 'КРИТИЧЕСКИЙ ПЕРЕКОС!';
+      hudStatus.className = 'text-[10px] font-bold text-rose-400 mt-1 text-center';
+    } else {
+      hudAngle.className = 'font-cyber text-lg sm:text-2xl font-black text-cyan-200';
+      hudStatus.textContent = game.mmAbsentTimer > 0 ? 'Маркетмейкер на обеде!' : 'Выровняй балку в ±6°';
+      hudStatus.className = 'text-[10px] font-semibold text-amber-300/90 mt-1 text-center';
+    }
+
+    const mInt = Math.round(game.margin);
+    hudMarginVal.textContent = `${mInt}%`;
+    hudMarginBar.style.width = `${mInt}%`;
+
+    if (game.surgeCooldown > 0) {
+      hudSurgeInfo.textContent = `Рывок: ${game.surgeCooldown.toFixed(1)} с`;
+      hudSurgeInfo.className = 'text-[9px] text-slate-400 mt-1 text-right';
+    } else {
+      hudSurgeInfo.textContent = 'Рывок: готов [Пробел]';
+      hudSurgeInfo.className = 'text-[9px] text-emerald-300 mt-1 text-right';
+    }
+  }
+
+  // Вспомогательная функция скруглённого прямоугольника
+  function roundRect(context, x, y, w, h, r) {
+    const radius = Math.min(r, w * 0.5, h * 0.5);
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.arcTo(x + w, y, x + w, y + h, radius);
+    context.arcTo(x + w, y + h, x, y + h, radius);
+    context.arcTo(x, y + h, x, y, radius);
+    context.arcTo(x, y, x + w, y, radius);
+    context.closePath();
+  }
+
+  // Отрисовка фона терминала
+  function drawBackground() {
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.35, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
+    bgGrad.addColorStop(0, '#0c1b3a');
+    bgGrad.addColorStop(0.55, '#070e21');
+    bgGrad.addColorStop(1, '#03060f');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Звёзды
+    game.stars.forEach(st => {
+      ctx.fillStyle = `rgba(186, 230, 253, ${Math.max(0.1, Math.min(0.95, st.a))})`;
+      ctx.beginPath();
+      ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Кибер-сетка
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+    ctx.lineWidth = 1;
+    const step = 46;
+    for (let x = (W * 0.5) % step; x < W; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = (H * 0.5) % step; y < H; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // Фоновые биржевые свечи
+    const baseLine = H * 0.78;
+    game.candles.forEach(c => {
+      const cx = c.x * W;
+      ctx.strokeStyle = c.bull ? 'rgba(16, 185, 129, 0.14)' : 'rgba(244, 63, 94, 0.14)';
+      ctx.fillStyle = c.bull ? 'rgba(16, 185, 129, 0.08)' : 'rgba(244, 63, 94, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, baseLine - c.h - 14);
+      ctx.lineTo(cx, baseLine + 10);
+      ctx.stroke();
+      ctx.fillRect(cx - 5, baseLine - c.h, 10, c.h * 0.72);
+    });
+  }
+
+  // Отрисовка сегмента конечности
+  function drawLimb(x1, y1, x2, y2, r1, r2, fill, stroke) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const perp = angle + Math.PI / 2;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x1 + Math.cos(perp) * r1, y1 + Math.sin(perp) * r1);
+    ctx.lineTo(x2 + Math.cos(perp) * r2, y2 + Math.sin(perp) * r2);
+    ctx.arc(x2, y2, r2, perp, perp + Math.PI);
+    ctx.lineTo(x1 - Math.cos(perp) * r1, y1 - Math.sin(perp) * r1);
+    ctx.arc(x1, y1, r1, perp + Math.PI, perp);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Отрисовка подиума и героя (контур персонажа с ногами и диагональной античной тогой)
+  function drawHeroAndPedestal(beamCx, beamCy, lHandX, lHandY, rHandX, rHandY) {
+    const floorY = H * 0.88;
+    const scale = Math.min(Math.max(H / 760, 0.72), 1.12);
+
+    // Неоновый подиум внизу
+    const pedW = 240 * scale;
+    const pedH = 26 * scale;
+    const pedGrad = ctx.createLinearGradient(0, floorY, 0, floorY + pedH + 20);
+    pedGrad.addColorStop(0, 'rgba(0, 240, 255, 0.28)');
+    pedGrad.addColorStop(1, 'rgba(5, 9, 20, 0.95)');
+    ctx.fillStyle = pedGrad;
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    roundRect(ctx, W * 0.5 - pedW * 0.5, floorY, pedW, pedH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const heroX = W * 0.5 + game.supportShift * 55 * scale;
+    const surgeLift = game.surgeAnim > 0 ? Math.sin((game.surgeAnim / 0.32) * Math.PI) * 14 * scale : 0;
+    const hipX = heroX;
+    const hipY = floorY - 108 * scale - surgeLift;
+    const shoulderX = heroX + Math.sin(game.beamAngle) * 12 * scale;
+    const shoulderY = hipY - 72 * scale;
+
+    // 1. НОГИ ГЕРОЯ (полностью открыты ниже короткого античного хитона)
+    const step = Math.sin(game.stepCycle) * 6 * scale;
+    const lFootX = hipX - 25 * scale;
+    const lFootY = floorY + Math.min(0, step);
+    const rFootX = hipX + 25 * scale;
+    const rFootY = floorY + Math.min(0, -step);
+
+    const lKneeX = (hipX - 14 * scale + lFootX) * 0.5 - 4 * scale;
+    const lKneeY = (hipY + 24 * scale + lFootY) * 0.5;
+    const rKneeX = (hipX + 14 * scale + rFootX) * 0.5 + 4 * scale;
+    const rKneeY = (hipY + 24 * scale + rFootY) * 0.5;
+
+    // Бёдра и голени
+    drawLimb(hipX - 13 * scale, hipY + 20 * scale, lKneeX, lKneeY, 13 * scale, 10 * scale, '#0b172e', '#00f0ff');
+    drawLimb(lKneeX, lKneeY, lFootX, lFootY - 8 * scale, 10 * scale, 8 * scale, '#102242', '#7ce7ff');
+    drawLimb(hipX + 13 * scale, hipY + 20 * scale, rKneeX, rKneeY, 13 * scale, 10 * scale, '#0b172e', '#00f0ff');
+    drawLimb(rKneeX, rKneeY, rFootX, rFootY - 8 * scale, 10 * scale, 8 * scale, '#102242', '#7ce7ff');
+
+    // Сандалии / ступни
+    ctx.fillStyle = '#0b172e';
+    ctx.strokeStyle = '#7ce7ff';
+    ctx.lineWidth = 1.7;
+    roundRect(ctx, lFootX - 14 * scale, lFootY - 9 * scale, 24 * scale, 9 * scale, 4);
+    ctx.fill();
+    ctx.stroke();
+    roundRect(ctx, rFootX - 10 * scale, rFootY - 9 * scale, 24 * scale, 9 * scale, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. ТОРС И ДИАГОНАЛЬНАЯ ТОГА ГЕРОЯ С КАРТИНКИ
+    ctx.fillStyle = '#0c1933';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 30 * scale, shoulderY);
+    ctx.lineTo(shoulderX + 30 * scale, shoulderY);
+    ctx.lineTo(hipX + 21 * scale, hipY + 12 * scale);
+    ctx.lineTo(hipX - 21 * scale, hipY + 12 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Рельеф грудных мышц (контур)
+    ctx.strokeStyle = 'rgba(124, 231, 255, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(shoulderX + 12 * scale, shoulderY + 24 * scale, 11 * scale, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Диагональная античная тога через правое плечо
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.25)';
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 29 * scale, shoulderY - 2 * scale);
+    ctx.lineTo(shoulderX - 9 * scale, shoulderY - 2 * scale);
+    ctx.lineTo(hipX + 22 * scale, hipY + 12 * scale);
+    ctx.lineTo(hipX - 22 * scale, hipY + 12 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Складки тоги
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 20 * scale, shoulderY + 4 * scale);
+    ctx.lineTo(hipX + 8 * scale, hipY + 12 * scale);
+    ctx.moveTo(shoulderX - 14 * scale, shoulderY + 4 * scale);
+    ctx.lineTo(hipX + 15 * scale, hipY + 12 * scale);
+    ctx.stroke();
+
+    // Короткий античный хитон (оставляет ноги полностью видимыми)
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.2)';
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(hipX - 22 * scale, hipY + 10 * scale);
+    ctx.lineTo(hipX + 22 * scale, hipY + 10 * scale);
+    ctx.lineTo(hipX + 26 * scale, hipY + 25 * scale);
+    ctx.lineTo(hipX - 26 * scale, hipY + 25 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. РУКИ, УПИРАЮЩИЕСЯ СНИЗУ В ПЛОСКУЮ БАЛКУ GRAM
+    const lShoulderX = shoulderX - 28 * scale;
+    const lShoulderY = shoulderY + 6 * scale;
+    const rShoulderX = shoulderX + 28 * scale;
+    const rShoulderY = shoulderY + 6 * scale;
+
+    const lElbowX = (lShoulderX + lHandX) * 0.5 - 24 * scale;
+    const lElbowY = (lShoulderY + lHandY) * 0.5 + 8 * scale;
+    const rElbowX = (rShoulderX + rHandX) * 0.5 + 24 * scale;
+    const rElbowY = (rShoulderY + rHandY) * 0.5 + 8 * scale;
+
+    drawLimb(lShoulderX, lShoulderY, lElbowX, lElbowY, 12 * scale, 10 * scale, '#0c1933', '#00f0ff');
+    drawLimb(lElbowX, lElbowY, lHandX, lHandY + 4 * scale, 10 * scale, 8 * scale, '#102242', '#7ce7ff');
+    drawLimb(rShoulderX, rShoulderY, rElbowX, rElbowY, 12 * scale, 10 * scale, '#0c1933', '#00f0ff');
+    drawLimb(rElbowX, rElbowY, rHandX, rHandY + 4 * scale, 10 * scale, 8 * scale, '#102242', '#7ce7ff');
+
+    // Ладони под балкой
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(lHandX, lHandY + 3 * scale, 6.5 * scale, 0, Math.PI * 2);
+    ctx.arc(rHandX, rHandY + 3 * scale, 6.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. ГОЛОВА И УЗНАВАЕМЫЙ КОНТУР ЛИЦА ГЕРОЯ
+    const headX = shoulderX;
+    const headY = shoulderY - 26 * scale;
+
+    // Шея
+    ctx.fillStyle = '#0c1933';
+    ctx.fillRect(headX - 7 * scale, shoulderY - 12 * scale, 14 * scale, 14 * scale);
+
+    // Овал лица
+    ctx.fillStyle = '#0b172e';
+    ctx.strokeStyle = '#7ce7ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(headX, headY, 17 * scale, 21 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Взъерошенная причёска с чёлкой (контур)
+    ctx.fillStyle = '#0f2347';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(headX - 18 * scale, headY - 4 * scale);
+    ctx.lineTo(headX - 21 * scale, headY - 17 * scale);
+    ctx.lineTo(headX - 11 * scale, headY - 27 * scale);
+    ctx.lineTo(headX - 2 * scale, headY - 24 * scale);
+    ctx.lineTo(headX + 6 * scale, headY - 29 * scale);
+    ctx.lineTo(headX + 16 * scale, headY - 23 * scale);
+    ctx.lineTo(headX + 20 * scale, headY - 12 * scale);
+    ctx.lineTo(headX + 17 * scale, headY - 3 * scale);
+    ctx.quadraticCurveTo(headX + 4 * scale, headY - 14 * scale, headX - 6 * scale, headY - 10 * scale);
+    ctx.quadraticCurveTo(headX - 13 * scale, headY - 13 * scale, headX - 18 * scale, headY - 4 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Выразительные брови «домиком» как у персонажа с картинки
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(headX - 11 * scale, headY - 3 * scale);
+    ctx.lineTo(headX - 3 * scale, headY - 6 * scale);
+    ctx.moveTo(headX + 11 * scale, headY - 3 * scale);
+    ctx.lineTo(headX + 3 * scale, headY - 6 * scale);
+    ctx.stroke();
+
+    // Глаза
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.arc(headX - 6.5 * scale, headY + 1 * scale, 2.2 * scale, 0, Math.PI * 2);
+    ctx.arc(headX + 6.5 * scale, headY + 1 * scale, 2.2 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Нос и рот (реагирует на наклон балки)
+    const strain = Math.abs(game.beamAngle) > 0.35;
+    ctx.strokeStyle = '#7ce7ff';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(headX, headY + 1 * scale);
+    ctx.lineTo(headX - 1.5 * scale, headY + 7 * scale);
+    if (strain) {
+      ctx.moveTo(headX - 5 * scale, headY + 13 * scale);
+      ctx.lineTo(headX + 5 * scale, headY + 12 * scale);
+    } else {
+      ctx.moveTo(headX - 5 * scale, headY + 12.5 * scale);
+      ctx.quadraticCurveTo(headX, headY + 14 * scale, headX + 5 * scale, headY + 12.5 * scale);
+    }
+    ctx.stroke();
+  }
+
+  // Отрисовка плоской балки GRAM, маятников, сфер и карточек событий
+  function drawBeamAndEvents() {
+    const beamCx = W * 0.5;
+    const surgeOffset = game.surgeAnim > 0 ? Math.sin((game.surgeAnim / 0.32) * Math.PI) * 14 : 0;
+    const beamCy = H * 0.43 - surgeOffset;
+    const halfLen = game.beamHalfLen;
+    const beamH = 22;
+
+    // Координаты рук на нижней грани балки
+    const cosA = Math.cos(game.beamAngle);
+    const sinA = Math.sin(game.beamAngle);
+    const handSpan = Math.min(82, halfLen * 0.38);
+    const shiftPx = game.supportShift * 42;
+
+    const lLocalX = -handSpan + shiftPx;
+    const rLocalX = handSpan + shiftPx;
+    const lHandX = beamCx + lLocalX * cosA - (beamH * 0.5) * sinA;
+    const lHandY = beamCy + lLocalX * sinA + (beamH * 0.5) * cosA;
+    const rHandX = beamCx + rLocalX * cosA - (beamH * 0.5) * sinA;
+    const rHandY = beamCy + rLocalX * sinA + (beamH * 0.5) * cosA;
+
+    // Рисуем героя под балкой
+    drawHeroAndPedestal(beamCx, beamCy, lHandX, lHandY, rHandX, rHandY);
+
+    // 1. Падающие сверху карточки крипто-событий
+    game.fallingEvents.forEach(f => {
+      const targetX = beamCx + (f.pos * halfLen) * cosA;
+      const targetY = beamCy + (f.pos * halfLen) * sinA - 28;
+      const startY = -30;
+      const curY = startY + (targetY - startY) * f.progress;
+
+      // Пунктирная траектория
+      ctx.strokeStyle = 'rgba(124, 231, 255, 0.22)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(targetX, curY + 14);
+      ctx.lineTo(targetX, targetY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawEventCard(targetX, curY, 0, f.label, f.color);
+    });
+
+    // 2. Повёрнутая плоская балка GRAM и всё, что на ней закреплено
+    ctx.save();
+    ctx.translate(beamCx, beamCy);
+    ctx.rotate(game.beamAngle);
+
+    // Маятники снизу балки (ПЛЕЧО x50 и ЛИКВИДАЦИЯ)
+    drawPendulum(-halfLen * 0.72, beamH * 0.5, game.pendulumL, 'x50', '#38bdf8');
+    drawPendulum(halfLen * 0.72, beamH * 0.5, game.pendulumR, 'LIQ', '#f43f5e');
+
+    // Свечение «Зелёной свечи» при идеальном удержании
+    if (game.greenCandleFlash > 0 || Math.abs((game.beamAngle * 180) / Math.PI) <= 6) {
+      ctx.shadowColor = '#10b981';
+      ctx.shadowBlur = game.greenCandleFlash > 0 ? 28 : 14;
+    } else {
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 16;
+    }
+
+    // Корпус плоской балки
+    const beamGrad = ctx.createLinearGradient(-halfLen, 0, halfLen, 0);
+    beamGrad.addColorStop(0, '#0c2442');
+    beamGrad.addColorStop(0.5, '#133b6b');
+    beamGrad.addColorStop(1, '#0c2442');
+    ctx.fillStyle = beamGrad;
+    ctx.strokeStyle = Math.abs((game.beamAngle * 180) / Math.PI) <= 6 ? '#34d399' : '#00f0ff';
+    ctx.lineWidth = 2.4;
+    roundRect(ctx, -halfLen, -beamH * 0.5, halfLen * 2, beamH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Концевые ограничители (бамперы балки)
+    ctx.fillStyle = '#00f0ff';
+    roundRect(ctx, -halfLen - 4, -beamH * 0.5 - 4, 8, beamH + 8, 3);
+    ctx.fill();
+    roundRect(ctx, halfLen - 4, -beamH * 0.5 - 4, 8, beamH + 8, 3);
+    ctx.fill();
+
+    // Центральный логотип GRAM на балке
+    ctx.fillStyle = '#050d1f';
+    roundRect(ctx, -44, -12, 88, 24, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = '800 12px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('GRAM', 0, 0.5);
+
+    // Сферы БЫК и МЕДВЕДЬ на верхней грани балки
+    drawMarketOrb(game.bullPos * halfLen, -beamH * 0.5 - 11, '#10b981', 'БЫК');
+    drawMarketOrb(game.bearPos * halfLen, -beamH * 0.5 - 11, '#f43f5e', 'МЕДВ');
+
+    // Приземлившиеся карточки 8 крипто-событий (строго в пределах балки)
+    game.landedEvents.forEach((ev, idx) => {
+      const cardX = ev.pos * halfLen;
+      const cardY = -beamH * 0.5 - 18 - (idx % 2) * 3;
+      drawEventCard(cardX, cardY, 0, ev.label, ev.color);
+    });
+
+    ctx.restore();
+  }
+
+  function drawPendulum(ax, ay, angle, tag, color) {
+    const len = 54;
+    const bx = ax + Math.sin(angle) * len;
+    const by = ay + Math.cos(angle) * len;
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    ctx.fillStyle = '#091326';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(bx, by, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.font = '700 9px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tag, bx, by);
+  }
+
+  function drawMarketOrb(x, y, color, label) {
+    ctx.fillStyle = '#071124';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.font = '700 7px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y);
+  }
+
+  function drawEventCard(x, y, angle, label, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.font = '700 11px Inter, sans-serif';
+    const textW = ctx.measureText(label).width;
+    const boxW = Math.max(115, textW + 22);
+    const boxH = 26;
+
+    ctx.fillStyle = 'rgba(7, 13, 28, 0.94)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    roundRect(ctx, -boxW * 0.5, -boxH * 0.5, boxW, boxH, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 0.5);
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    game.particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // Главный цикл
+  let lastTs = performance.now();
+  function gameLoop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    update(dt);
+    drawBackground();
+    drawBeamAndEvents();
+    drawParticles();
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  window.onload = () => {
+    requestAnimationFrame(gameLoop);
+  };
+})();
+</script>
+</body>
+</html>
